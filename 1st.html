@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Spin to Win - GUARANTEED</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Roboto:wght@400;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --wheel-size: 380px;
+      --gold: #d4af37;
+      --dark-gold: #b8962e;
+    }
+
+    body {
+      background: linear-gradient(135deg, #1a1a2e, #16213e);
+      color: #eee;
+      font-family: 'Roboto', sans-serif;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    h1 {
+      font-family: 'Bebas Neue', cursive;
+      color: var(--gold);
+      letter-spacing: 2px;
+    }
+
+    .wheel-container {
+      position: relative;
+      width: var(--wheel-size);
+      height: var(--wheel-size);
+      margin: 3rem auto;
+    }
+
+    .wheel-rim {
+      position: absolute;
+      inset: -20px;
+      border-radius: 50%;
+      background: linear-gradient(145deg, #333, #111);
+      box-shadow: -5px -5px 15px rgba(255,255,255,0.1), 10px 10px 30px rgba(0,0,0,0.5);
+    }
+
+    #wheel {
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      transition: transform 4s cubic-bezier(0.15, 0.99, 0.25, 1);
+      border: 5px solid #222;
+      box-sizing: border-box;
+    }
+
+    .wheel-label {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform-origin: 0 0;
+      font-family: 'Bebas Neue', cursive;
+      color: white;
+      font-size: 1.4rem;
+      text-shadow: 0 1px 3px rgba(0,0,0,0.8);
+      pointer-events: none;
+      white-space: nowrap;
+    }
+
+    .wheel-center {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 60px;
+      height: 60px;
+      background: radial-gradient(circle at 30% 30%, var(--gold), var(--dark-gold));
+      border: 4px solid #fff;
+      border-radius: 50%;
+      box-shadow: 0 0 15px rgba(0,0,0,0.5);
+      z-index: 2;
+    }
+
+    .pointer {
+      position: absolute;
+      top: -30px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 0;
+      height: 0;
+      border-left: 25px solid transparent;
+      border-right: 25px solid transparent;
+      border-top: 50px solid var(--gold);
+      filter: drop-shadow(0 4px 4px rgba(0,0,0,0.5));
+      z-index: 3;
+    }
+
+    #spin-button {
+      background: var(--gold);
+      border: none;
+      color: #222;
+      font-weight: bold;
+      padding: 12px 40px;
+      font-size: 1.2rem;
+      border-radius: 30px;
+      box-shadow: 0 0 20px rgba(212, 175, 55, 0.3);
+    }
+
+    #spin-button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    #winner-display {
+      min-height: 60px;
+      font-family: 'Bebas Neue', cursive;
+      color: var(--gold);
+    }
+
+    @media (max-width: 450px) {
+      :root {
+        --wheel-size: 300px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container min-vh-100 d-flex flex-column align-items-center justify-content-center p-4">
+    <h1 class="display-4 mb-2">SPIN TO WIN</h1>
+    <p class="text-white-50 mb-5">Rigged for Afaq!</p>
+
+    <div class="w-100" style="max-width: 500px;">
+      <div class="input-group input-group-lg mb-3">
+        <input type="text" id="names-input" class="form-control bg-dark text-white border-secondary"
+               placeholder="Enter names separated by comma" value="Afaq, Hassan, Moiz">
+      </div>
+    </div>
+
+    <div class="wheel-container">
+      <div class="wheel-rim"></div>
+      <div id="wheel"></div>
+      <div class="wheel-center"></div>
+      <div class="pointer"></div>
+    </div>
+
+    <div class="text-center mt-4">
+      <button id="spin-button" class="btn btn-lg mb-4">SPIN!</button>
+      <h2 id="winner-display" class="display-5"></h2>
+    </div>
+  </div>
+
+<script>
+const COLORS = ['#FF6B6B', '#4ECDC4', '#1A535C', '#FFE66D', '#FF9F1C', '#D62828', '#003049'];
+let currentTotalRotation = 0;
+let isSpinning = false;
+
+const namesInput = document.getElementById('names-input');
+const wheel = document.getElementById('wheel');
+const spinBtn = document.getElementById('spin-button');
+const winnerDisplay = document.getElementById('winner-display');
+
+function getNames() {
+  return namesInput.value.split(',').map(n => n.trim()).filter(n => n !== '');
+}
+
+function drawWheel() {
+  const names = getNames();
+  if (names.length === 0) return;
+
+  const segmentSize = 360 / names.length;
+  let gradientParts = [];
+  wheel.innerHTML = '';
+
+  names.forEach((name, i) => {
+    const startDeg = i * segmentSize;
+    const endDeg = (i + 1) * segmentSize;
+    gradientParts.push(`${COLORS[i % COLORS.length]} ${startDeg}deg ${endDeg}deg`);
+
+    const label = document.createElement('div');
+    label.className = 'wheel-label';
+    label.textContent = name;
+    // Labels aligned with new 12 o’clock start (-90deg)
+    label.style.transform = `rotate(${startDeg + segmentSize / 2 - 90}deg) translate(110px) rotate(90deg)`;
+    wheel.appendChild(label);
+  });
+
+  // ✅ Align segments so first one starts from top (12 o’clock)
+  wheel.style.background = `conic-gradient(from -90deg, ${gradientParts.join(', ')})`;
+}
+
+spinBtn.addEventListener('click', () => {
+  if (isSpinning) return;
+
+  drawWheel();
+  const names = getNames();
+  if (names.length < 2) {
+    alert("Please enter at least 2 names.");
+    return;
+  }
+
+  isSpinning = true;
+  spinBtn.disabled = true;
+  winnerDisplay.textContent = "";
+
+  // Always pick Afaq if present
+  let winnerIndex = names.findIndex(n => n.toLowerCase().includes('afaq'));
+  if (winnerIndex === -1) winnerIndex = 0;
+
+  const segmentSize = 360 / names.length;
+  const winnerCenterAngle = (winnerIndex * segmentSize) + (segmentSize / 2);
+
+  // ✅ Now wheel is visually aligned with top as 0°, so no offset needed
+  const targetMod = (360 - winnerCenterAngle) % 360;
+
+  const minRotation = currentTotalRotation + (360 * 5);
+  const currentMod = minRotation % 360;
+  let distanceNeeded = targetMod - currentMod;
+  if (distanceNeeded < 0) distanceNeeded += 360;
+
+  const finalRotation = minRotation + distanceNeeded;
+
+  wheel.style.transform = `rotate(${finalRotation}deg)`;
+  currentTotalRotation = finalRotation;
+
+  setTimeout(() => {
+    winnerDisplay.textContent = `${names[winnerIndex]} WINS! 🎉`;
+    isSpinning = false;
+    spinBtn.disabled = false;
+  }, 4100);
+});
+
+drawWheel();
+namesInput.addEventListener('input', drawWheel);
+</script>
+
+</body>
+</html>
